@@ -6,8 +6,10 @@ import {
   CheckCircle2,
   Clock3,
   Link2,
+  Plus,
   ShieldAlert,
   Target,
+  X,
   Zap,
 } from "lucide-react";
 
@@ -127,21 +129,21 @@ function getStressMeta(stressRatio: number): {
   if (stressRatio >= 1.1) {
     return {
       label: "紅色警戒",
-      tone: "text-rose-300",
-      ring: "ring-rose-500/40",
+      tone: "text-rose-600",
+      ring: "ring-rose-300",
     };
   }
   if (stressRatio >= 0.8) {
     return {
       label: "偏高壓",
-      tone: "text-amber-300",
-      ring: "ring-amber-500/40",
+      tone: "text-amber-600",
+      ring: "ring-amber-300",
     };
   }
   return {
     label: "可控",
-    tone: "text-emerald-300",
-    ring: "ring-emerald-500/40",
+    tone: "text-emerald-600",
+    ring: "ring-emerald-300",
   };
 }
 
@@ -154,6 +156,7 @@ export default function HomePage() {
   const [newEstimatedMinutes, setNewEstimatedMinutes] = useState(60);
   const [newDeadline, setNewDeadline] = useState("");
   const [newDependencies, setNewDependencies] = useState("");
+  const [showAddModal, setShowAddModal] = useState(false);
 
   useEffect(() => {
     setTasks(createSampleTasks(Date.now()));
@@ -215,6 +218,10 @@ export default function HomePage() {
       ? totalEstimatedMinutes / availableMinutesUntilFarthestDeadline
       : 1.2;
   const stressMeta = getStressMeta(stressRatio);
+  const taskTitleMap = useMemo(
+    () => new Map(tasks.map((task) => [task.id, task.title])),
+    [tasks],
+  );
 
   const markDone = (id: string) => {
     setTasks((prev) =>
@@ -230,7 +237,7 @@ export default function HomePage() {
         task.id === id
           ? {
               ...task,
-              deadline: new Date(task.deadline.getTime() + 1000 * 60 * 60 * 2),
+              deadline: new Date(task.deadline.getTime() + 1000 * 60 * 30),
             }
           : task,
       ),
@@ -268,14 +275,15 @@ export default function HomePage() {
     setNewEstimatedMinutes(60);
     setNewImportance(7);
     setNewDifficulty(5);
+    setShowAddModal(false);
   };
 
   if (!isHydrated) {
     return (
-      <main className="min-h-screen bg-[#070b14] text-slate-100">
-        <div className="mx-auto max-w-6xl px-4 py-8 md:px-8">
-          <section className="rounded-2xl border border-indigo-500/30 bg-[#11172a] p-5">
-            <p className="text-sm text-slate-300">系統初始化中...</p>
+      <main className="h-screen overflow-hidden bg-[#b8d9d9] text-slate-800">
+        <div className="mx-auto h-full w-[80vw] max-w-none px-4 py-4 md:px-8">
+          <section className="rounded-[2rem] border border-white/55 bg-white/45 p-5 shadow-[0_20px_45px_rgba(15,23,42,0.12)] backdrop-blur-xl">
+            <p className="text-sm text-slate-500">系統初始化中...</p>
           </section>
         </div>
       </main>
@@ -283,237 +291,266 @@ export default function HomePage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#070b14] text-slate-100">
-      <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 md:px-8">
-        <header className="rounded-2xl border border-indigo-500/30 bg-gradient-to-r from-[#11172a] via-[#121024] to-[#151025] p-5 shadow-[0_0_45px_rgba(99,102,241,0.2)]">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <main className="h-screen overflow-hidden bg-[#b8d9d9] text-slate-800">
+      <div className="mx-auto h-full w-[80vw] max-w-none px-4 py-4 md:px-8">
+        <div className="flex h-full flex-col gap-4 rounded-[2rem] border border-white/55 bg-white/45 p-4 shadow-[0_20px_45px_rgba(15,23,42,0.12)] backdrop-blur-xl">
+        <header className="shrink-0 rounded-3xl border border-white/60 bg-white/70 p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-indigo-300/80">
-                Vibe-Driven Decision Scheduler
-              </p>
-              <h1 className="mt-1 text-xl font-semibold text-white md:text-2xl">
-                決策作戰指揮中心
+              <h1 className="mt-1 text-2xl font-semibold text-slate-800 md:text-2xl">
+                DecisionFlow
               </h1>
             </div>
-            <div
-              className={`rounded-xl border border-white/10 bg-black/30 px-4 py-3 ring-1 ${stressMeta.ring}`}
-            >
-              <p className="text-xs text-slate-400">系統壓力等級</p>
-              <p className={`mt-1 text-lg font-bold ${stressMeta.tone}`}>
-                {stressMeta.label}
-              </p>
-              <p className="mt-1 text-xs text-slate-400">
-                需求 {formatDuration(totalEstimatedMinutes)} / 可用{" "}
-                {formatDuration(availableMinutesUntilFarthestDeadline)}
-              </p>
+            <div className="flex items-center gap-3">
+              <div
+                className={`rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 ring-1 ${stressMeta.ring}`}
+              >
+                <p className="text-[11px] text-slate-500">系統壓力等級</p>
+                <p className={`text-sm font-bold ${stressMeta.tone}`}>{stressMeta.label}</p>
+                <p className="text-[11px] text-slate-500">
+                  {formatDuration(totalEstimatedMinutes)} /{" "}
+                  {formatDuration(availableMinutesUntilFarthestDeadline)}
+                </p>
+              </div>
+              <button
+                onClick={() => setShowAddModal(true)}
+                className="inline-flex items-center gap-1 rounded-xl bg-teal-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-teal-500"
+              >
+                <Plus className="h-4 w-4" />
+                新增 Todo
+              </button>
             </div>
           </div>
         </header>
 
-        {topTask ? (
-          <section className="rounded-2xl border border-fuchsia-500/40 bg-[#0d1020] p-6 shadow-[0_0_50px_rgba(192,38,211,0.18)]">
-            <div className="mb-4 flex items-center gap-2 text-fuchsia-300">
-              <Target className="h-5 w-5" />
-              <p className="text-sm font-semibold tracking-wide">中央聚焦任務</p>
-            </div>
-            <h2 className="text-2xl font-bold text-white md:text-3xl">
-              {topTask.title}
-            </h2>
-            <p className="mt-3 text-sm text-slate-300">
-              AI 推薦原因：重要性高，且目前分數最高。若延遲，將影響
-              {topTask.dependentCount > 0
-                ? ` ${topTask.dependentCount} 個後續任務`
-                : "整體節奏穩定性"}
-              。
-            </p>
-
-            <div className="mt-5 grid gap-3 text-sm md:grid-cols-3">
-              <div className="rounded-lg border border-white/10 bg-white/5 p-3">
-                <p className="text-slate-400">AI 分數</p>
-                <p className="mt-1 text-xl font-bold text-indigo-300">{topTask.aiScore}</p>
-              </div>
-              <div className="rounded-lg border border-white/10 bg-white/5 p-3">
-                <p className="text-slate-400">預估耗時</p>
-                <p className="mt-1 text-xl font-bold text-cyan-300">
-                  {formatDuration(topTask.estimatedMinutes)}
+        <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-5">
+          <section className="min-h-0 rounded-3xl border border-white/60 bg-white/75 p-4 shadow-sm lg:col-span-3">
+            {topTask ? (
+              <div className="flex h-full flex-col">
+                <div className="mb-2 flex items-center gap-2 text-teal-700">
+                  <Target className="h-4 w-4" />
+                  <p className="text-sm font-semibold tracking-wide">中央聚焦任務</p>
+                </div>
+                <h2 className="text-xl font-bold text-slate-900">{topTask.title}</h2>
+                <p className="mt-2 text-xs text-slate-500">
+                  若延遲，將影響
+                  {topTask.dependentCount > 0
+                    ? ` ${topTask.dependentCount} 個後續任務`
+                    : "整體節奏穩定性"}
+                  。
                 </p>
-              </div>
-              <div className="rounded-lg border border-white/10 bg-white/5 p-3">
-                <p className="text-slate-400">依賴狀態</p>
-                <p className="mt-1 text-sm font-semibold">
-                  {topTask.blockedBy.length === 0 ? (
-                    <span className="text-emerald-300">已解鎖，可開工</span>
-                  ) : (
-                    <span className="text-amber-300">
-                      依賴中（{topTask.blockedBy.length} 項未完成）
-                    </span>
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button
-                onClick={() => markDone(topTask.id)}
-                className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black transition hover:bg-emerald-400"
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                完成任務
-              </button>
-              <button
-                onClick={() => postpone(topTask.id)}
-                className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-100 transition hover:bg-white/10"
-              >
-                <Clock3 className="h-4 w-4" />
-                延後 2 小時
-              </button>
-            </div>
-          </section>
-        ) : (
-          <section className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-6 text-emerald-200">
-            所有任務都完成了，系統壓力歸零。
-          </section>
-        )}
-
-        <section className="rounded-2xl border border-cyan-700/40 bg-[#081421] p-5">
-          <h3 className="mb-4 text-lg font-semibold text-cyan-300">新增你的 Todo</h3>
-          <div className="grid gap-3 md:grid-cols-2">
-            <input
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="任務名稱"
-              className="rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-slate-100 outline-none focus:border-cyan-400"
-            />
-            <input
-              type="datetime-local"
-              value={newDeadline}
-              onChange={(e) => setNewDeadline(e.target.value)}
-              className="rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-slate-100 outline-none focus:border-cyan-400"
-            />
-            <label className="text-xs text-slate-300">
-              重要性（1-10）
-              <input
-                type="number"
-                min={1}
-                max={10}
-                value={newImportance}
-                onChange={(e) => setNewImportance(Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-slate-100 outline-none focus:border-cyan-400"
-              />
-            </label>
-            <label className="text-xs text-slate-300">
-              難度（1-10）
-              <input
-                type="number"
-                min={1}
-                max={10}
-                value={newDifficulty}
-                onChange={(e) => setNewDifficulty(Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-slate-100 outline-none focus:border-cyan-400"
-              />
-            </label>
-            <label className="text-xs text-slate-300">
-              預估分鐘
-              <input
-                type="number"
-                min={5}
-                value={newEstimatedMinutes}
-                onChange={(e) => setNewEstimatedMinutes(Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-slate-100 outline-none focus:border-cyan-400"
-              />
-            </label>
-            <label className="text-xs text-slate-300">
-              Dependencies（以逗號分隔 ID）
-              <input
-                value={newDependencies}
-                onChange={(e) => setNewDependencies(e.target.value)}
-                placeholder="例如：t1,t3"
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-slate-100 outline-none focus:border-cyan-400"
-              />
-            </label>
-          </div>
-          <button
-            onClick={addTodo}
-            className="mt-4 inline-flex rounded-lg bg-cyan-400 px-4 py-2 text-sm font-semibold text-black transition hover:bg-cyan-300"
-          >
-            加入智慧清單
-          </button>
-        </section>
-
-        <section className="rounded-2xl border border-slate-700/60 bg-[#0b1020] p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-white">智慧待辦清單</h3>
-            <p className="text-xs text-slate-400">被卡住任務：{blockedCount} 項</p>
-          </div>
-
-          <div className="space-y-3">
-            {backlog.map((task) => {
-              const progress = Math.max(
-                5,
-                Math.min(
-                  100,
-                  ((task.deadline.getTime() - Date.now()) /
-                    (1000 * 60 * 60 * 48)) *
-                    100,
-                ),
-              );
-              const isBlocked = task.blockedBy.length > 0;
-
-              return (
-                <article
-                  key={task.id}
-                  className={`relative overflow-hidden rounded-xl border p-4 ${
-                    isBlocked
-                      ? "border-slate-700 bg-slate-900/70"
-                      : "border-indigo-800/60 bg-indigo-950/30"
-                  }`}
-                >
-                  <div
-                    className={`absolute left-0 top-0 h-full ${
-                      isBlocked ? "bg-slate-700/20" : "bg-indigo-500/20"
-                    }`}
-                    style={{ width: `${progress}%` }}
-                  />
-                  <div className="relative z-10">
-                    <div className="flex items-center justify-between gap-4">
-                      <p className="font-medium text-slate-100">{task.title}</p>
-                      <span className="text-sm font-semibold text-indigo-300">
-                        {task.aiScore}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                      <span className="inline-flex items-center gap-1">
-                        <Zap className="h-3.5 w-3.5" />
-                        重要性 {task.importance}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <ShieldAlert className="h-3.5 w-3.5" />
-                        難度 {task.difficulty}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock3 className="h-3.5 w-3.5" />
-                        {formatDuration(task.estimatedMinutes)}
-                      </span>
-                      {task.dependentCount > 0 && (
-                        <span className="inline-flex items-center gap-1 text-rose-300">
-                          <AlertTriangle className="h-3.5 w-3.5" />
-                          關鍵路徑 +{task.dependentCount}
-                        </span>
-                      )}
-                      {isBlocked && (
-                        <span className="inline-flex items-center gap-1 text-amber-300">
-                          <Link2 className="h-3.5 w-3.5" />
-                          依賴中
-                        </span>
-                      )}
-                    </div>
+                <div className="mt-3 grid gap-2 text-xs md:grid-cols-3">
+                  <div className="rounded-2xl border border-white/70 bg-white/85 p-2.5">
+                    <p className="text-slate-500">AI 分數</p>
+                    <p className="text-lg font-bold text-teal-700">{topTask.aiScore}</p>
                   </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
+                  <div className="rounded-2xl border border-white/70 bg-white/85 p-2.5">
+                    <p className="text-slate-500">預估耗時</p>
+                    <p className="text-lg font-bold text-amber-600">
+                      {formatDuration(topTask.estimatedMinutes)}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-white/70 bg-white/85 p-2.5">
+                    <p className="text-slate-500">依賴狀態</p>
+                    <p className="mt-1 font-semibold">
+                      {topTask.blockedBy.length === 0 ? (
+                        <span className="text-emerald-600">已解鎖</span>
+                      ) : (
+                        <span className="text-amber-600">依賴中（{topTask.blockedBy.length}）</span>
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-auto flex flex-wrap gap-2 pt-3">
+                  <button
+                    onClick={() => markDone(topTask.id)}
+                    className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    完成
+                  </button>
+                  <button
+                    onClick={() => postpone(topTask.id)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                  >
+                    <Clock3 className="h-4 w-4" />
+                    延後 30 分鐘
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-700">
+                所有任務都完成了，系統壓力歸零。
+              </div>
+            )}
+          </section>
+
+          <section className="flex min-h-0 flex-col rounded-3xl border border-white/60 bg-white/75 p-4 shadow-sm lg:col-span-2">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-semibold text-slate-800">智慧待辦清單</h3>
+              <p className="text-[11px] text-slate-500">被卡住：{blockedCount}</p>
+            </div>
+
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overflow-x-visible pr-1">
+              {backlog.map((task) => {
+                const progress = Math.max(
+                  5,
+                  Math.min(
+                    100,
+                    ((task.deadline.getTime() - Date.now()) /
+                      (1000 * 60 * 60 * 48)) *
+                      100,
+                  ),
+                );
+                const isBlocked = task.blockedBy.length > 0;
+                const dependencyNames = task.dependencies.map(
+                  (id) => taskTitleMap.get(id) ?? id,
+                );
+
+                return (
+                  <article
+                    key={task.id}
+                    className={`group relative z-0 overflow-visible rounded-xl border p-3 hover:z-30 ${
+                      isBlocked
+                        ? "border-white/70 bg-white/70"
+                        : "border-teal-200/60 bg-teal-50/55"
+                    }`}
+                  >
+                    <div
+                      className={`absolute left-0 top-0 h-full ${
+                        isBlocked ? "bg-slate-300/50" : "bg-teal-200/60"
+                      }`}
+                      style={{ width: `${progress}%` }}
+                    />
+                    <div className="relative z-10">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="truncate text-sm font-medium text-slate-800">{task.title}</p>
+                        <span className="text-xs font-semibold text-teal-700">{task.aiScore}</span>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                        <span className="inline-flex items-center gap-1">
+                          <Zap className="h-3 w-3" />
+                          重要性 {task.importance}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <ShieldAlert className="h-3 w-3" />
+                          難度 {task.difficulty}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock3 className="h-3 w-3" />
+                          預估 {formatDuration(task.estimatedMinutes)}
+                        </span>
+                        {task.dependentCount > 0 && (
+                          <span className="inline-flex items-center gap-1 text-rose-600">
+                            <AlertTriangle className="h-3 w-3" />
+                            影響後續 {task.dependentCount} 項
+                          </span>
+                        )}
+                        {isBlocked && (
+                          <span className="inline-flex items-center gap-1 text-amber-600">
+                            <Link2 className="h-3 w-3" />
+                            依賴中
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {dependencyNames.length > 0 && (
+                      <div className="pointer-events-none absolute left-16 top-full z-40 mt-2 hidden w-64 rounded-xl border border-slate-200 bg-white/98 p-2.5 text-xs text-slate-700 shadow-[0_18px_40px_rgba(15,23,42,0.18)] group-hover:block">
+                        <p className="mb-1 font-semibold text-slate-800">依賴任務</p>
+                        <ul className="space-y-1">
+                          {dependencyNames.map((name) => (
+                            <li key={`${task.id}-${name}`} className="truncate">
+                              - {name}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+        </div>
       </div>
+
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-4 backdrop-blur-[2px]">
+          <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white p-5 shadow-xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-slate-800">新增 Todo</h3>
+              <button
+                onClick={() => setShowAddModal(false)}
+                className="rounded-md p-1 text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              <input
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="任務名稱"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-teal-500"
+              />
+              <input
+                type="datetime-local"
+                value={newDeadline}
+                onChange={(e) => setNewDeadline(e.target.value)}
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-teal-500"
+              />
+              <label className="text-xs text-slate-600">
+                重要性（1-10）
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={newImportance}
+                  onChange={(e) => setNewImportance(Number(e.target.value))}
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-teal-500"
+                />
+              </label>
+              <label className="text-xs text-slate-600">
+                難度（1-10）
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={newDifficulty}
+                  onChange={(e) => setNewDifficulty(Number(e.target.value))}
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-teal-500"
+                />
+              </label>
+              <label className="text-xs text-slate-600">
+                預估分鐘
+                <input
+                  type="number"
+                  min={5}
+                  value={newEstimatedMinutes}
+                  onChange={(e) => setNewEstimatedMinutes(Number(e.target.value))}
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-teal-500"
+                />
+              </label>
+              <label className="text-xs text-slate-600">
+                Dependencies（以逗號分隔 ID）
+                <input
+                  value={newDependencies}
+                  onChange={(e) => setNewDependencies(e.target.value)}
+                  placeholder="例如：t1,t3"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-teal-500"
+                />
+              </label>
+            </div>
+            <button
+              onClick={addTodo}
+              className="mt-4 inline-flex rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-500"
+            >
+              加入智慧清單
+            </button>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

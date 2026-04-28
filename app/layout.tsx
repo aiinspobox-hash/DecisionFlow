@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Vibe-Driven Decision Scheduler",
+  title: "DecisionFlow",
   description: "AI-powered decision-driven task scheduler",
 };
 
